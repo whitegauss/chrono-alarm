@@ -27,10 +27,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.ui.res.painterResource
+import com.katu.chronoalarm.R
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -191,7 +190,7 @@ fun WeeklyTimelineScreen(
                             }
                         }
                     ) {
-                        Icon(Icons.Default.ChevronLeft, contentDescription = "前へ")
+                        Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = "前へ")
                     }
                     IconButton(
                         onClick = {
@@ -202,7 +201,7 @@ fun WeeklyTimelineScreen(
                             }
                         }
                     ) {
-                        Icon(Icons.Default.ChevronRight, contentDescription = "次へ")
+                        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = "次へ")
                     }
                 }
             }
@@ -770,7 +769,7 @@ private fun MonthCalendarView(
                                     if (alarm.isAiCreated) {
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Icon(
-                                            imageVector = Icons.Default.AutoAwesome,
+                                            painter = painterResource(R.drawable.ic_sparkle),
                                             contentDescription = "AI設定",
                                             tint = MaterialTheme.colorScheme.secondary,
                                             modifier = Modifier.size(16.dp)
@@ -890,7 +889,7 @@ private fun DraggableAlarmPill(
                 }
                 if (alarm.isAiCreated) {
                     Icon(
-                        imageVector = Icons.Default.AutoAwesome,
+                        painter = painterResource(R.drawable.ic_sparkle),
                         contentDescription = "AI設定",
                         tint = contentColor,
                         modifier = Modifier.size(16.dp)
@@ -910,7 +909,7 @@ private fun DraggableAlarmPill(
                     if (alarm.isAiCreated) {
                         Spacer(modifier = Modifier.width(2.dp))
                         Icon(
-                            imageVector = Icons.Default.AutoAwesome,
+                            painter = painterResource(R.drawable.ic_sparkle),
                             contentDescription = "AI設定",
                             tint = contentColor,
                             modifier = Modifier.size(9.dp)
@@ -983,7 +982,7 @@ private fun AlarmEditorSheetContent(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             IconButton(onClick = { date = date.minusDays(1) }) {
-                Icon(Icons.Default.ChevronLeft, contentDescription = "前日")
+                Icon(painterResource(R.drawable.ic_chevron_left), contentDescription = "前日")
             }
             Text(
                 text = date.format(DateTimeFormatter.ofPattern("yyyy/MM/dd (E)")),
@@ -991,7 +990,7 @@ private fun AlarmEditorSheetContent(
                 fontWeight = FontWeight.SemiBold
             )
             IconButton(onClick = { date = date.plusDays(1) }) {
-                Icon(Icons.Default.ChevronRight, contentDescription = "翌日")
+                Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = "翌日")
             }
         }
 

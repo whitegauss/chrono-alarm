@@ -15,9 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.ui.res.painterResource
+import com.katu.chronoalarm.R
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -196,7 +195,7 @@ fun McpSettingsScreen(
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.CloudSync, contentDescription = null)
+                            Icon(painterResource(R.drawable.ic_sync), contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(if (isSyncing) "同期中..." else "今すぐ同期")
                         }
@@ -258,7 +257,7 @@ fun McpSettingsScreen(
                             onClick = { copyToClipboard(context, "AI連携URL", mcpEndpoint) },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = null)
+                            Icon(painterResource(R.drawable.ic_copy), contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("AI連携用 URL (/mcp) をコピー")
                         }
