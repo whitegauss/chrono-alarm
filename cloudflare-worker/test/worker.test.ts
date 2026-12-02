@@ -123,8 +123,8 @@ describe("ChronoMCP Cloudflare Worker", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          client_name: "Muse Connector",
-          redirect_uris: ["https://muse.meta.com/oauth/callback"]
+          client_name: "Claude Connector",
+          redirect_uris: ["https://claude.ai/api/mcp/auth_callback"]
         })
       })
     );
@@ -137,10 +137,10 @@ describe("ChronoMCP Cloudflare Worker", () => {
     const authUrl = new URL(`${origin}/oauth/authorize`);
     authUrl.searchParams.set("response_type", "code");
     authUrl.searchParams.set("client_id", client_id);
-    authUrl.searchParams.set("redirect_uri", "https://muse.meta.com/oauth/callback");
+    authUrl.searchParams.set("redirect_uri", "https://claude.ai/api/mcp/auth_callback");
     authUrl.searchParams.set("code_challenge", codeChallenge);
     authUrl.searchParams.set("code_challenge_method", "S256");
-    authUrl.searchParams.set("state", "muse-state-1");
+    authUrl.searchParams.set("state", "claude-state-1");
 
     const authRes = await handler(new Request(authUrl.toString()));
     assert.equal(authRes.status, 302);
@@ -154,7 +154,7 @@ describe("ChronoMCP Cloudflare Worker", () => {
     );
     assert.equal(cbRes.status, 302);
     const clientCallback = new URL(cbRes.headers.get("location")!);
-    assert.equal(clientCallback.searchParams.get("state"), "muse-state-1");
+    assert.equal(clientCallback.searchParams.get("state"), "claude-state-1");
     const authCode = clientCallback.searchParams.get("code")!;
 
     // 6. Exchange code for access token
@@ -166,7 +166,7 @@ describe("ChronoMCP Cloudflare Worker", () => {
           grant_type: "authorization_code",
           code: authCode,
           client_id,
-          redirect_uri: "https://muse.meta.com/oauth/callback",
+          redirect_uri: "https://claude.ai/api/mcp/auth_callback",
           code_verifier: codeVerifier
         })
       })

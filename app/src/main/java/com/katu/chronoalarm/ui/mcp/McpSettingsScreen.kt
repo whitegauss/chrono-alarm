@@ -18,13 +18,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -49,8 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.katu.chronoalarm.data.AlarmRepository
 import com.katu.chronoalarm.data.McpPreferences
-import com.katu.chronoalarm.mcp.McpServerService
-import com.katu.chronoalarm.mcp.NetworkUtils
 import com.katu.chronoalarm.sync.CloudSyncManager
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -67,35 +63,15 @@ fun McpSettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val isRunning by McpServerService.isRunning.collectAsState()
-    val lastError by McpServerService.lastError.collectAsState()
     val logs by repository.observeRecentLogs(50).collectAsState(initial = emptyList())
 
-    // Cloud Worker sync state
     var cloudEnabled by remember { mutableStateOf(preferences.cloudSyncEnabled) }
     var cloudUrl by remember { mutableStateOf(preferences.cloudSyncUrl) }
     var cloudToken by remember { mutableStateOf(preferences.cloudSyncToken) }
+    var notifyAgent by remember { mutableStateOf(preferences.notifyOnAgentAction) }
     var isSyncing by remember { mutableStateOf(false) }
     var lastSyncStatus by remember { mutableStateOf(preferences.lastSyncStatus) }
     var lastSyncMillis by remember { mutableLongStateOf(preferences.lastSyncMillis) }
-
-    // Local embedded MCP server state
-    var autoStart by remember { mutableStateOf(preferences.autoStartOnBoot) }
-    var notifyAgent by remember { mutableStateOf(preferences.notifyOnAgentAction) }
-    var token by remember { mutableStateOf(preferences.getOrCreateToken()) }
-    var ipAddresses by remember { mutableStateOf(NetworkUtils.getLocalIpAddresses()) }
-
-    val port = preferences.port
-    val primaryUrl = "http://${ipAddresses.firstOrNull() ?: "127.0.0.1"}:$port/mcp"
-    val openClawSnippet = """
-        {
-          "url": "$primaryUrl",
-          "transport": "streamable-http",
-          "headers": {
-            "Authorization": "Bearer $token"
-          }
-        }
-    """.trimIndent()
 
     LazyColumn(
         modifier = modifier
@@ -105,18 +81,18 @@ fun McpSettingsScreen(
     ) {
         item {
             Text(
-                text = "AI連携 (MCP / クラウド同期)",
+                text = "AI連携",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Muse・Gemini・OpenClaw から日付ベースのアラームを直接操作できます。",
+                text = "Gemini・Claude・ChatGPT から、普段このアプリを開かずに話しかけるだけでアラームを設定・変更できます。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        // Cloud Worker Sync Card (for Muse / Gemini / OpenClaw)
+        // Main Cloud Sync Card
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -135,11 +111,11 @@ fun McpSettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "クラウドMCP同期 (Muse / Gemini 対応)",
+                                text = "自動クラウド同期",
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Cloudflare Worker と15分ごとに自動同期",
+                                text = "AIが設定したアラームを自動で取り込みます",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -166,7 +142,8 @@ fun McpSettingsScreen(
                             cloudUrl = it
                             preferences.cloudSyncUrl = it
                         },
-                        label = { Text("Worker URL (例: https://chrono-mcp.xxx.workers.dev)") },
+                        label = { Text("接続先サーバー URL") },
+                        placeholder = { Text("https://chrono-mcp-alarm.xxx.workers.dev") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -177,7 +154,7 @@ fun McpSettingsScreen(
                             cloudToken = it
                             preferences.cloudSyncToken = it
                         },
-                        label = { Text("SYNC_API_TOKEN") },
+                        label = { Text("同期キー (SYNC_API_TOKEN)") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -225,94 +202,7 @@ fun McpSettingsScreen(
                         }
                     }
 
-                    if (cloudUrl.isNotBlank()) {
-                        val mcpEndpoint = "${cloudUrl.trim().trimEnd('/')}/mcp"
-                        OutlinedButton(
-                            onClick = { copyToClipboard(context, "Muse/Gemini MCP URL", mcpEndpoint) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = null)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Muse / Gemini 用 MCP URL をコピー")
-                        }
-                    }
-                }
-            }
-        }
-
-        // Local Embedded Server toggle card
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (isRunning) "端末内MCPサーバー稼働中" else "端末内MCPサーバー停止中 (LAN用)",
-                                fontWeight = FontWeight.Bold,
-                                color = if (isRunning) Color(0xFF10B981) else MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Streamable HTTP (ポート $port)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = isRunning,
-                            onCheckedChange = { enable ->
-                                preferences.serverEnabled = enable
-                                if (enable) {
-                                    McpServerService.start(context)
-                                } else {
-                                    McpServerService.stop(context)
-                                }
-                            }
-                        )
-                    }
-
-                    lastError?.let { err ->
-                        Text(
-                            text = "エラー: $err",
-                            color = Color(0xFFEF4444),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-
                     HorizontalDivider()
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("スマホ再起動時に自動起動", fontWeight = FontWeight.Medium)
-                            Text(
-                                "普段アプリを開く必要なく裏で待ち受けます",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = autoStart,
-                            onCheckedChange = {
-                                autoStart = it
-                                preferences.autoStartOnBoot = it
-                            }
-                        )
-                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -322,7 +212,7 @@ fun McpSettingsScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text("AI操作時に通知する", fontWeight = FontWeight.Medium)
                             Text(
-                                "裏で設定されたアラームを通知で確認",
+                                "アプリを開いていなくても反映を確認できます",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -335,46 +225,42 @@ fun McpSettingsScreen(
                             }
                         )
                     }
+                }
+            }
+        }
 
-                    HorizontalDivider()
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("ローカル接続情報 (Wi-Fi / Tailscale)", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        IconButton(onClick = { ipAddresses = NetworkUtils.getLocalIpAddresses() }) {
-                            Icon(Icons.Default.Refresh, contentDescription = "IP更新")
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Endpoint URL", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(primaryUrl, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-                        }
-                        IconButton(onClick = { copyToClipboard(context, "MCP URL", primaryUrl) }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "URLコピー")
-                        }
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Quick Guide Card for Gemini / Claude / ChatGPT
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "対応AIアプリでの設定方法",
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "• Gemini: gemini.google.com → 連携サービス → カスタムアプリ追加\n" +
+                            "• Claude: 設定 → コネクタ → カスタムコネクタを追加\n" +
+                            "• ChatGPT: 設定 → アプリとコネクタ → カスタムコネクタを作成",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (cloudUrl.isNotBlank()) {
+                        val mcpEndpoint = "${cloudUrl.trim().trimEnd('/')}/mcp"
                         OutlinedButton(
-                            onClick = { copyToClipboard(context, "OpenClaw MCP Config", openClawSnippet) },
-                            modifier = Modifier.weight(1f)
+                            onClick = { copyToClipboard(context, "AI連携URL", mcpEndpoint) },
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("設定JSONをコピー")
-                        }
-                        OutlinedButton(
-                            onClick = { token = preferences.regenerateToken() }
-                        ) {
-                            Text("トークン再生成")
+                            Text("AI連携用 URL (/mcp) をコピー")
                         }
                     }
                 }
@@ -388,7 +274,7 @@ fun McpSettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("AI操作ログ (${logs.size})", fontWeight = FontWeight.Bold)
+                Text("AI操作履歴 (${logs.size})", fontWeight = FontWeight.Bold)
                 if (logs.isNotEmpty()) {
                     TextButton(onClick = { scope.launch { repository.clearLogs() } }) {
                         Text("履歴をクリア")
@@ -413,7 +299,9 @@ fun McpSettingsScreen(
                         .format(DateTimeFormatter.ofPattern("MM/dd HH:mm:ss"))
                 }
                 Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                    )
                 ) {
                     Column(
                         modifier = Modifier

@@ -1,6 +1,8 @@
 # ChronoMCP Alarm
 
-曜日固定の従来型アラームが合わない不規則なライフスタイル向けの、**日付ベース（日・週・月カレンダー切り替え）＋ 組み込み MCP サーバー内蔵** Androidアラームアプリ（Kotlin + Jetpack Compose）。
+曜日固定の従来型アラームが合わない不規則なライフスタイル向けの、**日付ベース（日・週・月カレンダー切り替え）＋ AI操作対応** Androidアラームアプリ（Kotlin + Jetpack Compose）。
+
+**Gemini・Claude・ChatGPT** のカスタムコネクタ（Remote MCP）と連携し、普段このアラームアプリを開かなくてもAIに話しかけるだけでシフトや予定に合わせたアラームを一括設定できます。
 
 ## 主な特徴
 
@@ -8,17 +10,18 @@
   - Googleカレンダーを汚さず、アプリ内だけで完結。
   - **日 / 週 / 月** の3ビューをワンタップで切り替え。
   - タイムライン上の空きセルをタップしてクイック追加、アラームカードを上下ドラッグして15分刻みで直感的に時刻移動。
-- **端末内 組み込み MCP サーバー（外部サーバー不要・維持費0円）**
-  - Ktor CIO による **Streamable HTTP (`POST /mcp`, JSON-RPC 2.0)** + Bearerトークン認証をアプリ内に内蔵。
-  - スマホ再起動時の自動起動に対応し、普段アプリを開かずにAIエージェント（OpenClaw 等）から日付指定で一括操作可能。
+- **Gemini / Claude / ChatGPT から直接操作（月額0円・Cloudflare Workers + D1）**
+  - [cloudflare-worker/](cloudflare-worker/README.md) により、OAuth 2.1 + PKCE（GitHubログイン本人確認）対応の Remote MCP エンドポイント（`POST /mcp`）を提供。
   - 公開MCPツール: `list_alarms`, `set_alarm`, `batch_set_alarms`, `update_alarm`, `delete_alarm`, `clear_date_alarms`
+  - Androidアプリはバックグラウンド自動同期でサーバーと双方向同期し、オフラインでもローカルの `AlarmManager` で確実に鳴動。
 - **ヘッドレス `AlarmClock` Intent 対応**
-  - Android標準の `ACTION_SET_ALARM` / `ACTION_SHOW_ALARMS` に対応（`EXTRA_SKIP_UI` 時は画面を開かずに裏で即登録）。
+  - Android標準の `ACTION_SET_ALARM` / `ACTION_SHOW_ALARMS` にも対応（画面を開かずに裏で即登録）。
 - **確実なアラーム鳴動**
   - `AlarmManager.setAlarmClock()` + `BootReceiver` による再起動復元 + ロック画面フルスクリーン停止／スヌーズUI。
 
 ## ビルド & テスト
 
+### Android アプリ
 ```bash
 # 単体テスト実行
 ./gradlew testDebugUnitTest
@@ -26,20 +29,11 @@
 # デバッグAPKビルド
 ./gradlew assembleDebug
 ```
-
 生成先: `app/build/outputs/apk/debug/app-debug.apk`
 
-## MCP 接続方式（2通りから選択可能）
-
-1. **クラウドMCP同期（Muse / Gemini / OpenClaw すべて対応・月額0円）**
-   - [cloudflare-worker/](cloudflare-worker/README.md) を Cloudflare Workers + D1（無料枠）へデプロイすると、GitHub OAuth 2.1 対応の公開 HTTPS MCP エンドポイント（`https://.../mcp`）が使えます。
-   - Androidアプリの「AI連携」タブに Worker URL と `SYNC_API_TOKEN` を設定すれば、15分間隔の自動バックグラウンド同期でローカル `AlarmManager` へ反映されます。
-2. **端末内ローカルMCPサーバー（Wi-Fi / Tailscale 経由・外部サーバー不要）**
-   - アプリ内の「AI連携」タブで端末内MCPサーバーをONにし、表示されたURLとBearerトークンを使用します。
-
+### Cloudflare Worker（AI連携バックエンド）
 ```bash
-curl -X POST http://<端末のIP>:8765/mcp \
-  -H "Content-Type: application/json" \
-  -H "Authorization: Bearer <TOKEN>" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"set_alarm","arguments":{"date":"2026-12-03","time":"06:30","label":"早番"}}}'
+cd cloudflare-worker
+npm test
 ```
+デプロイ・Gemini / Claude / ChatGPT との接続手順は [cloudflare-worker/README.md](cloudflare-worker/README.md) を参照してください。

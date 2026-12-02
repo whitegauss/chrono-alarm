@@ -8,7 +8,7 @@ database_name = "chrono-alarm-db"
 database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 
 [vars]
-# Comma-separated GitHub usernames allowed to authorize Muse / Gemini / OpenClaw
+# Comma-separated GitHub usernames allowed to authorize Gemini / Claude / ChatGPT
 ALLOWED_GITHUB_USERS = "whitegauss"
 
 # Secrets to set via `wrangler secret put`:

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Network for embedded MCP server -->
+    <!-- HTTPS cloud sync -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
@@ -12,13 +12,12 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
-    <!-- Notifications & Foreground services -->
+    <!-- Notifications & Foreground service for ringing -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
-    <!-- Auto-restore alarms & MCP server on device reboot -->
+    <!-- Auto-restore alarms & periodic sync on device reboot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Standard AlarmClock intent support -->
@@ -31,8 +30,7 @@
         android:label="@string/app_name"
         android:roundIcon="@drawable/ic_launcher_vector"
         android:supportsRtl="true"
-        android:theme="@style/Theme.ChronoMCP"
-        android:usesCleartextTraffic="true">
+        android:theme="@style/Theme.ChronoMCP">
 
         <activity
             android:name=".MainActivity"
@@ -54,7 +52,7 @@
             android:turnScreenOn="true"
             android:theme="@style/Theme.ChronoMCP" />
 
-        <!-- Headless AlarmClock Intent handler (Gemini / system voice actions) -->
+        <!-- Headless AlarmClock Intent handler (Gemini / voice commands) -->
         <activity
             android:name=".alarm.AlarmIntentActivity"
             android:excludeFromRecents="true"
@@ -90,11 +88,6 @@
             android:name=".alarm.AlarmRingingService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
-
-        <service
-            android:name=".mcp.McpServerService"
-            android:exported="false"
-            android:foregroundServiceType="dataSync" />
 
         <service
             android:name=".sync.CloudSyncJobService"

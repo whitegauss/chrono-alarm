@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.katu.chronoalarm.ChronoAlarmApp
-import com.katu.chronoalarm.mcp.McpServerService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -21,9 +20,6 @@ class BootReceiver : BroadcastReceiver() {
                 app.repository.rescheduleAllUpcoming()
                 if (app.mcpPreferences.cloudSyncEnabled) {
                     app.cloudSyncManager.schedulePeriodicSync()
-                }
-                if (app.mcpPreferences.serverEnabled && app.mcpPreferences.autoStartOnBoot) {
-                    McpServerService.start(context.applicationContext)
                 }
             } finally {
                 pendingResult.finish()

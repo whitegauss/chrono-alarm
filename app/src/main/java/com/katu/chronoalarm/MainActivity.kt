@@ -58,13 +58,13 @@ class MainActivity : ComponentActivity() {
                                 selected = selectedTab == 0,
                                 onClick = { selectedTab = 0 },
                                 icon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
-                                label = { Text("タイムライン") }
+                                label = { Text("カレンダー") }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 1,
                                 onClick = { selectedTab = 1 },
                                 icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
-                                label = { Text("AI連携 (MCP)") }
+                                label = { Text("AI連携") }
                             )
                         }
                     }
