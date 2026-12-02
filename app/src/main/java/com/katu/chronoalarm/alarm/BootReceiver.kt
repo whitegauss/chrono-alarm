@@ -19,6 +19,9 @@ class BootReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 app.repository.rescheduleAllUpcoming()
+                if (app.mcpPreferences.cloudSyncEnabled) {
+                    app.cloudSyncManager.schedulePeriodicSync()
+                }
                 if (app.mcpPreferences.serverEnabled && app.mcpPreferences.autoStartOnBoot) {
                     McpServerService.start(context.applicationContext)
                 }

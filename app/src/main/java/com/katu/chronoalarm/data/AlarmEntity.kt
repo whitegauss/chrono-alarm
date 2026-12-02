@@ -6,13 +6,18 @@ import androidx.room.PrimaryKey
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 
 @Entity(
     tableName = "alarms",
-    indices = [Index(value = ["dateEpochDay", "hour", "minute"])]
+    indices = [
+        Index(value = ["dateEpochDay", "hour", "minute"]),
+        Index(value = ["syncId"], unique = true)
+    ]
 )
 data class AlarmEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val syncId: String = UUID.randomUUID().toString(),
     val dateEpochDay: Long,
     val hour: Int,
     val minute: Int,
@@ -20,7 +25,8 @@ data class AlarmEntity(
     val enabled: Boolean = true,
     val snoozeMinutes: Int = 5,
     val source: String = SOURCE_USER,
-    val updatedAtMillis: Long = System.currentTimeMillis()
+    val updatedAtMillis: Long = System.currentTimeMillis(),
+    val deleted: Boolean = false
 ) {
     val localDate: LocalDate get() = LocalDate.ofEpochDay(dateEpochDay)
     val localTime: LocalTime get() = LocalTime.of(hour, minute)

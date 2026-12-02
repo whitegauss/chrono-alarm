@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                         else -> McpSettingsScreen(
                             repository = app.repository,
                             preferences = app.mcpPreferences,
+                            cloudSyncManager = app.cloudSyncManager,
                             modifier = Modifier.padding(innerPadding)
                         )
                     }

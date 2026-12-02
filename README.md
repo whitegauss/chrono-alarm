@@ -29,9 +29,13 @@
 
 生成先: `app/build/outputs/apk/debug/app-debug.apk`
 
-## MCP 接続例
+## MCP 接続方式（2通りから選択可能）
 
-アプリ内の「AI連携 (MCP)」タブでサーバーをONにし、表示されたURLとBearerトークンを使用します。
+1. **クラウドMCP同期（Muse / Gemini / OpenClaw すべて対応・月額0円）**
+   - [cloudflare-worker/](cloudflare-worker/README.md) を Cloudflare Workers + D1（無料枠）へデプロイすると、GitHub OAuth 2.1 対応の公開 HTTPS MCP エンドポイント（`https://.../mcp`）が使えます。
+   - Androidアプリの「AI連携」タブに Worker URL と `SYNC_API_TOKEN` を設定すれば、15分間隔の自動バックグラウンド同期でローカル `AlarmManager` へ反映されます。
+2. **端末内ローカルMCPサーバー（Wi-Fi / Tailscale 経由・外部サーバー不要）**
+   - アプリ内の「AI連携」タブで端末内MCPサーバーをONにし、表示されたURLとBearerトークンを使用します。
 
 ```bash
 curl -X POST http://<端末のIP>:8765/mcp \

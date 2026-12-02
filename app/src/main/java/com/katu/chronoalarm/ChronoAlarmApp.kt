@@ -6,6 +6,7 @@ import com.katu.chronoalarm.alarm.NotificationHelper
 import com.katu.chronoalarm.data.AlarmRepository
 import com.katu.chronoalarm.data.AppDatabase
 import com.katu.chronoalarm.data.McpPreferences
+import com.katu.chronoalarm.sync.CloudSyncManager
 
 class ChronoAlarmApp : Application() {
     lateinit var database: AppDatabase
@@ -15,6 +16,8 @@ class ChronoAlarmApp : Application() {
     lateinit var mcpPreferences: McpPreferences
         private set
     lateinit var repository: AlarmRepository
+        private set
+    lateinit var cloudSyncManager: CloudSyncManager
         private set
 
     override fun onCreate() {
@@ -32,5 +35,9 @@ class ChronoAlarmApp : Application() {
                 }
             }
         )
+        cloudSyncManager = CloudSyncManager(this, repository, mcpPreferences)
+        if (mcpPreferences.cloudSyncEnabled) {
+            cloudSyncManager.schedulePeriodicSync()
+        }
     }
 }

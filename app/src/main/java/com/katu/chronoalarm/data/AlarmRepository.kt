@@ -16,6 +16,9 @@ class AlarmRepository(
     fun observeRecentLogs(limit: Int = 50): Flow<List<AgentLogEntity>> =
         dao.observeRecentLogs(limit)
 
+    suspend fun getAllAlarmsIncludingDeleted(): List<AlarmEntity> =
+        dao.getAllAlarmsIncludingDeleted()
+
     override suspend fun listAlarms(startDate: LocalDate, endDate: LocalDate): List<AlarmEntity> =
         dao.getAlarmsInRange(startDate.toEpochDay(), endDate.toEpochDay())
 
@@ -38,7 +41,8 @@ class AlarmRepository(
             enabled = enabled,
             snoozeMinutes = snoozeMinutes.coerceIn(1, 60),
             source = source,
-            updatedAtMillis = System.currentTimeMillis()
+            updatedAtMillis = System.currentTimeMillis(),
+            deleted = false
         )
         val id = dao.insert(entity)
         val saved = entity.copy(id = id)
@@ -71,7 +75,7 @@ class AlarmRepository(
     }
 
     override suspend fun deleteAlarm(id: Long): Boolean {
-        val deleted = dao.deleteById(id) > 0
+        val deleted = dao.markDeletedById(id, System.currentTimeMillis()) > 0
         if (deleted) {
             scheduler.cancel(id)
         }
@@ -81,7 +85,36 @@ class AlarmRepository(
     override suspend fun clearDateAlarms(date: LocalDate): Int {
         val existing = dao.getAlarmsForDate(date.toEpochDay())
         existing.forEach { scheduler.cancel(it.id) }
-        return dao.deleteByDate(date.toEpochDay())
+        return dao.markDeletedByDate(date.toEpochDay(), System.currentTimeMillis())
+    }
+
+    /**
+     * Merges remote alarms from Cloudflare Worker using Last-Write-Wins on [AlarmEntity.syncId].
+     * Returns the count of newly inserted or updated alarms from the cloud.
+     */
+    suspend fun mergeCloudAlarms(remoteAlarms: List<AlarmEntity>): Int {
+        var appliedCount = 0
+        for (remote in remoteAlarms) {
+            val local = dao.getBySyncId(remote.syncId)
+            if (local == null) {
+                if (!remote.deleted) {
+                    val insertedId = dao.insert(remote.copy(id = 0))
+                    val saved = remote.copy(id = insertedId)
+                    scheduler.schedule(saved)
+                    appliedCount++
+                }
+            } else if (remote.updatedAtMillis > local.updatedAtMillis) {
+                val merged = remote.copy(id = local.id)
+                dao.update(merged)
+                if (merged.deleted || !merged.enabled) {
+                    scheduler.cancel(merged.id)
+                } else {
+                    scheduler.schedule(merged)
+                }
+                appliedCount++
+            }
+        }
+        return appliedCount
     }
 
     suspend fun rescheduleAllUpcoming() {

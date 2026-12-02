@@ -1,0 +1,17 @@
+name = "chrono-mcp-alarm"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "chrono-alarm-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[vars]
+# Comma-separated GitHub usernames allowed to authorize Muse / Gemini / OpenClaw
+ALLOWED_GITHUB_USERS = "whitegauss"
+
+# Secrets to set via `wrangler secret put`:
+# - GITHUB_CLIENT_ID
+# - GITHUB_CLIENT_SECRET
+# - SYNC_API_TOKEN
